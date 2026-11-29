@@ -44,13 +44,13 @@ export function AdminBinding() {
   return <section className="space-y-4 pt-6">
     <div className="flex items-center justify-between gap-3">
       <h2 className="font-display text-xl font-semibold">{t.spiralSettings}</h2>
-      <Button onClick={() => { const from = last ? last.max_pages + 1 : 1; setEditing({ range: { min_pages: from, max_pages: from + 24, price: last ? last.price + 10 : 50 } }); setError(""); }}><Plus />{t.addRange}</Button>
+      <Button disabled={!!last && last.max_pages >= 270} onClick={() => { const from = last ? last.max_pages + 1 : 1; if (from > 270) { setError(t.invalidRange); return; } setEditing({ range: { min_pages: from, max_pages: Math.min(from + 24, 270), price: last ? last.price + 10 : 50 } }); setError(""); }}><Plus />{t.addRange}</Button>
     </div>
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
     {editing && <form className="space-y-4 border-y border-border py-4" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
       <div className="grid gap-4 sm:grid-cols-3">
         {([["min_pages", t.fromPaper, 1], ["max_pages", t.toPaper, 1], ["price", t.bindPrice, 0.01]] as const).map(([k, label, step]) =>
-          <label key={k} className="space-y-1 text-sm"><span>{label}</span><input className="input-pg" type="number" required min={k === "price" ? 0 : 1} step={step} value={Number.isNaN(editing.range[k]) ? "" : editing.range[k]} onChange={(e) => set(k, e.target.valueAsNumber)} /></label>)}
+          <label key={k} className="space-y-1 text-sm"><span>{label}</span><input className="input-pg" type="number" required min={k === "price" ? 0 : 1} max={k === "max_pages" ? 270 : undefined} step={step} value={Number.isNaN(editing.range[k]) ? "" : editing.range[k]} onChange={(e) => set(k, e.target.valueAsNumber)} /></label>)}
       </div>
       <div className="flex gap-2"><Button type="submit" disabled={busy}><Save />{t.save}</Button><Button type="button" variant="outline" disabled={busy} onClick={() => setEditing(null)}><X />{t.cancel}</Button></div>
     </form>}

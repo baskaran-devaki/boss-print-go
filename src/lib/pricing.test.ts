@@ -279,6 +279,18 @@ describe("spiral binding ranges", () => {
     expect(bindingCharge(ranges, 76, 1)).toBeNull();
   });
 
+  it("allows up to 270 physical sheets and rejects 271 or more", () => {
+    const limitRange = [
+      { min_pages: 1, max_pages: 270, price: 230 },
+    ];
+
+    expect(bindingCharge(limitRange, 270, 1, "single")?.amount).toBe(230);
+    expect(bindingCharge(limitRange, 540, 1, "double")?.amount).toBe(230);
+
+    expect(bindingPaperCount(542, "double")).toBe(271);
+    expect(bindingCharge(limitRange, 271, 1, "single")).toBeNull();
+    expect(bindingCharge(limitRange, 542, 1, "double")).toBeNull();
+  });
   it("suggests coil sizes from the page count", () => {
     expect(coilSizeForPages(1)).toBe("8 mm");
     expect(coilSizeForPages(50)).toBe("10 mm");

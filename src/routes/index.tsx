@@ -321,7 +321,7 @@ function PrintDashboard() {
             <>
               <p className="text-sm text-muted-foreground">Pay securely using UPI or card. Payment is confirmed automatically.</p>
               <Button
-                disabled={submitting || pending > 0 || pages === 0 || files.length === 0 || !pricingAvailable || !!order || !name.trim()}
+                disabled={submitting || pending > 0 || pages === 0 || files.length === 0 || !pricingAvailable || bindingMissing || !!order || !name.trim()}
                 onClick={() => void submit()}
                 className="btn-primary-pg mt-3 w-full"
               >

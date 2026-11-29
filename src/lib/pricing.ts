@@ -213,8 +213,8 @@ export function calculatePrice(
 
 // Existing spiral binding validation.
 export const bindingRangeSchema = z.object({
-  min_pages: z.number().int().min(1).max(100000),
-  max_pages: z.number().int().min(1).max(100000),
+  min_pages: z.number().int().min(1).max(270),
+  max_pages: z.number().int().min(1).max(270),
   price: z.number().min(0).max(100000).multipleOf(0.01),
 }).refine(
   (r) => r.max_pages >= r.min_pages,
