@@ -29,9 +29,9 @@ export const Route = createFileRoute("/")({
     ]),
   head: () => ({
     meta: [
-      { title: "BOSS PrintGo â€” Upload â€¢ Pay â€¢ Pickup" },
+      { title: "BOSS PrintGo - Upload • Pay • Pickup" },
       { name: "description", content: "Upload documents, pay by UPI and pick up your prints. Fast printing for students." },
-      { property: "og:title", content: "BOSS PrintGo â€” Upload â€¢ Pay â€¢ Pickup" },
+      { property: "og:title", content: "BOSS PrintGo - Upload • Pay • Pickup" },
       { property: "og:description", content: "Upload documents, pay by UPI and pick up your prints." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -290,20 +290,13 @@ function PrintDashboard() {
         <Card icon={Receipt} title={t.summary} delay={180}>
           <dl className="space-y-2 text-sm">
             <div className="flex justify-between"><dt className="text-muted-foreground">{t.pages}</dt><dd>{pages}</dd></div>
-            <div className="flex justify-between"><dt className="text-muted-foreground">{t.copies}</dt><dd>Ã— {copies}</dd></div>
+            <div className="flex justify-between"><dt className="text-muted-foreground">{t.copies}</dt><dd>× {copies}</dd></div>
             <div className="flex justify-between gap-2"><dt className="text-muted-foreground">{t.printedSides}</dt><dd aria-live="polite">{totalSides}</dd></div>
             <div className="flex justify-between gap-2"><dt className="text-muted-foreground">Printed Pages (Pages × Copies)</dt><dd>{pages * copies}</dd></div>
-            {calculation?.breakdown.map((slab, index) => (
-              <div key={index} className="flex justify-between gap-2 text-xs">
-                <dt className="text-muted-foreground">
-                  Slab {index + 1} ({slab.min_pages}–{slab.max_pages ?? "Above"}): {slab.quantity} × {slab.rate.toFixed(2)}
-                </dt>
-                <dd>{slab.amount.toFixed(2)}</dd>
-              </div>
-            ))}            {binding && <div className="flex justify-between gap-2"><dt className="text-muted-foreground">{t.spiralPrice} (â‚¹{binding.perSet.toFixed(2)} Ã— {copies})</dt><dd>â‚¹{binding.amount.toFixed(2)}</dd></div>}
-            <div className="flex justify-between border-t border-border pt-3"><dt className="text-muted-foreground">{t.subtotal}</dt><dd>{amounts ? `â‚¹${amounts.subtotalAmount.toFixed(2)}` : "â€”"}</dd></div>
-            <div className="flex justify-between gap-2"><dt className="text-muted-foreground">{t.platformFee}</dt><dd aria-live="polite">{amounts ? `â‚¹${amounts.platformFeeAmount.toFixed(2)}` : "â€”"}</dd></div>
-            <div className="flex justify-between border-t border-border pt-3 font-display text-2xl font-bold text-primary"><dt>{t.total}</dt><dd>{total === undefined ? "â€”" : `â‚¹${total.toFixed(2)}`}</dd></div>
+            {binding && <div className="flex justify-between gap-2"><dt className="text-muted-foreground">{t.spiralPrice} (₹{binding.perSet.toFixed(2)} × {copies})</dt><dd>₹{binding.amount.toFixed(2)}</dd></div>}
+            <div className="flex justify-between border-t border-border pt-3"><dt className="text-muted-foreground">{t.subtotal}</dt><dd>{amounts ? `₹${amounts.subtotalAmount.toFixed(2)}` : "-"}</dd></div>
+            <div className="flex justify-between gap-2"><dt className="text-muted-foreground">{t.platformFee}</dt><dd aria-live="polite">{amounts ? `₹${amounts.platformFeeAmount.toFixed(2)}` : "-"}</dd></div>
+            <div className="flex justify-between border-t border-border pt-3 font-display text-2xl font-bold text-primary"><dt>{t.total}</dt><dd>{total === undefined ? "-" : `₹${total.toFixed(2)}`}</dd></div>
           </dl>
           {!pricingAvailable && <p role="alert" className="mt-3 text-sm text-destructive">{t.unavailable}</p>}
         </Card>
@@ -314,9 +307,9 @@ function PrintDashboard() {
               <p className="flex items-center gap-2 font-display text-lg font-bold text-primary"><Check className="h-5 w-5" />{t.orderPlaced}</p>
               <p className="text-muted-foreground">Payment confirmed. Your order has been placed.</p>
               <div className="rounded-xl bg-muted px-3 py-2"><p className="text-xs text-muted-foreground">{t.orderId}</p><p className="font-display text-xl font-bold">{order.orderCode}</p></div>
-              <div className="flex justify-between"><span className="text-muted-foreground">{t.subtotal}</span><span>â‚¹{order.subtotalAmount.toFixed(2)}</span></div>
-              {order.platformFeeRateBps > 0 && <div className="flex justify-between"><span className="text-muted-foreground">{t.platformFee}</span><span>â‚¹{order.platformFeeAmount.toFixed(2)}</span></div>}
-              <div className="flex justify-between"><span className="text-muted-foreground">{t.total}</span><span className="font-semibold">â‚¹{order.totalAmount.toFixed(2)}</span></div>
+              <div className="flex justify-between"><span className="text-muted-foreground">{t.subtotal}</span><span>₹{order.subtotalAmount.toFixed(2)}</span></div>
+              {order.platformFeeRateBps > 0 && <div className="flex justify-between"><span className="text-muted-foreground">{t.platformFee}</span><span>₹{order.platformFeeAmount.toFixed(2)}</span></div>}
+              <div className="flex justify-between"><span className="text-muted-foreground">{t.total}</span><span className="font-semibold">₹{order.totalAmount.toFixed(2)}</span></div>
               <div className="flex items-center justify-between gap-2"><span className="text-muted-foreground">{t.paymentCol}</span><span className="rounded-full bg-accent px-2 py-1 text-xs font-semibold text-primary">{paymentVerified ? "Payment verified" : t.paymentPending}</span></div>
               <div className="flex items-center justify-between gap-2 rounded-xl bg-muted px-3 py-2">
                 <div className="min-w-0"><p className="text-xs text-muted-foreground">{t.trackingLink}</p><p className="truncate text-xs">{trackingUrl}</p></div>
