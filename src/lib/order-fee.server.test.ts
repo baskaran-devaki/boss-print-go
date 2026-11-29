@@ -15,7 +15,7 @@ beforeEach(() => {
   vi.stubEnv("SUPABASE_URL", "https://example.supabase.co");
   vi.stubEnv("SUPABASE_PUBLISHABLE_KEY", "test-public");
   state.insert.mockReset();
-  state.rpc.mockImplementation(async (name: string) => name === "quote_print" ? { data: [{ total_sides: 10, total_amount: 100 }], error: null } : { data: 20, error: null });
+  state.rpc.mockImplementation(async (name: string) => name === "quote_print_progressive" ? { data: [{ total_sides: 10, total_amount: 100, slab_breakdown: [] }], error: null } : { data: 20, error: null });
 });
 describe("server-quoted fee-inclusive order", () => {
   it("persists the exact fee snapshot and returns the inclusive total for Razorpay", async () => {

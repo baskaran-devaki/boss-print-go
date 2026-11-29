@@ -7,10 +7,10 @@ import { useEffect, useState } from "react";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
-import { getCustomerPricing } from "@/lib/pricing.functions";
+import { getCustomerPricing, getCustomerSlabs } from "@/lib/pricing.functions";
 import { CustomerShell, customerOptions, useCustomer } from "@/components/customer-shell";
 import { useQueryClient } from "@tanstack/react-query";
-import { bindingCharge, calculatePrice } from "@/lib/pricing";
+import { bindingCharge, calculateProgressivePrice } from "@/lib/pricing";
 import { sanitizeFileName } from "@/lib/orders";
 import { Upload, Printer, User, Receipt, CreditCard, FileText, Check, X, Minus, Plus, LoaderCircle, Copy } from "lucide-react";
 import { useLang } from "@/lib/i18n";
@@ -19,17 +19,19 @@ import { Switch } from "@/components/ui/switch";
 import { detectPages, printedSides, UploadError, type PrintFile, type UploadErrorCode } from "@/lib/print-files";
 
 const customerPricingOptions = queryOptions({ queryKey: ["customer-pricing"], queryFn: () => getCustomerPricing(), staleTime: 0 });
+const customerSlabsOptions = queryOptions({ queryKey: ["customer-print-slabs"], queryFn: () => getCustomerSlabs(), staleTime: 0 });
 export const Route = createFileRoute("/")({
   loader: ({ context }) =>
     Promise.all([
       context.queryClient.ensureQueryData(customerOptions),
       context.queryClient.ensureQueryData(customerPricingOptions),
+      context.queryClient.ensureQueryData(customerSlabsOptions),
     ]),
   head: () => ({
     meta: [
-      { title: "BOSS PrintGo — Upload • Pay • Pickup" },
+      { title: "BOSS PrintGo â€” Upload â€¢ Pay â€¢ Pickup" },
       { name: "description", content: "Upload documents, pay by UPI and pick up your prints. Fast printing for students." },
-      { property: "og:title", content: "BOSS PrintGo — Upload • Pay • Pickup" },
+      { property: "og:title", content: "BOSS PrintGo â€” Upload â€¢ Pay â€¢ Pickup" },
       { property: "og:description", content: "Upload documents, pay by UPI and pick up your prints." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -69,6 +71,7 @@ function PrintDashboard() {
   const customer = useCustomer();
   const client = useQueryClient();
   const pricingQuery = useSuspenseQuery(customerPricingOptions);
+  const slabsQuery = useSuspenseQuery(customerSlabsOptions);
   const submitOrderFn = useServerFn(createCheckout);
   const verifyPayment = useServerFn(verifyCheckout);
   const checkPayment = useServerFn(checkCheckout);
@@ -81,7 +84,7 @@ function PrintDashboard() {
   const [errors, setErrors] = useState<{ name: string; code: UploadErrorCode }[]>([]);
   const [color, setColor] = useState<"bw" | "color">("bw");
   const [sides, setSides] = useState<"single" | "double">("single");
-  const [size, setSize] = useState<"A4" | "A3" | "Legal">("A4");
+  const [size, setSize] = useState<"A4" | "A5" | "A3" | "Legal">("A4");
   const [copies, setCopies] = useState(1);
   const [spiral, setSpiral] = useState(false);
   const name = customer?.name ?? "";
@@ -93,16 +96,22 @@ function PrintDashboard() {
   const [copied, setCopied] = useState<"upi" | "gpay" | "link" | null>(null);
   const pages = files.reduce((sum, file) => sum + file.pages, 0);
   const totalSides = printedSides(pages, copies);
-  const pricing = pricingQuery.data.rates.find((row) => row.service === service && row.paper_size === size && row.color_mode === color);
-  const calculation = pricing ? calculatePrice(pricing, pages, copies) : null;
-  const per = calculation?.rate;
+  const categorySlabs = slabsQuery.data.filter((row) => row.service === service && row.paper_size === size && row.color_mode === color && row.print_sides === sides);
+  const calculation = pages > 0 ? (() => {
+    try {
+      return calculateProgressivePrice(categorySlabs as Parameters<typeof calculateProgressivePrice>[0], pages, copies);
+    } catch {
+      return null;
+    }
+  })() : null;
+  const pricingAvailable = calculation !== null;
   const binding = spiral && pages > 0 ? bindingCharge(pricingQuery.data.binding, pages, copies, sides) : null;
   const bindingMissing = spiral && pages > 0 && !binding;
   const subtotal = calculation && !bindingMissing ? (Math.round(calculation.amount * 100) + Math.round((binding?.amount ?? 0) * 100)) / 100 : undefined;
   const amounts = subtotal === undefined ? undefined : calculateOrderTotal(subtotal);
   const total = amounts?.totalAmount;
   const trackingUrl = order ? `${window.location.origin}/track?t=${order.trackingToken}` : "";
-  useEffect(() => { setOrder(null); setSubmitError(""); }, [size, color, sides, pages, copies, per, spiral, total]);
+  useEffect(() => { setOrder(null); setSubmitError(""); }, [size, color, sides, pages, copies, calculation?.amount, spiral, total]);
 
   // Recovery is silent: unpaid drafts never occupy the new-order page.
   useEffect(() => {
@@ -160,7 +169,7 @@ function PrintDashboard() {
   }
 
   async function submit() {
-    if (!pricing || total === undefined || pages < 1 || files.length === 0 || !name.trim() || submitting) return;
+    if (!pricingAvailable || total === undefined || pages < 1 || files.length === 0 || !name.trim() || submitting) return;
     setSubmitting(true); setSubmitError("");
     let checkoutToken: string | undefined;
     try {
@@ -254,7 +263,7 @@ function PrintDashboard() {
             <p className="text-muted-foreground">{t.sides}</p>
             <Seg value={sides} onChange={setSides} options={[["single", t.single], ["double", t.double]]} />
             <p className="text-muted-foreground">{t.size}</p>
-            <Seg value={size} onChange={setSize} options={[["A4", "A4"], ["A3", "A3"], ["Legal", "Legal"]]} />
+            <Seg value={size} onChange={setSize} options={[["A4", "A4"], ["A5", "A5"], ["A3", "A3"], ["Legal", "Legal"]]} />
             <div className="flex items-center justify-between pt-1">
               <span className="text-muted-foreground">{t.copies}</span>
               <div className="flex items-center gap-3">
@@ -281,16 +290,22 @@ function PrintDashboard() {
         <Card icon={Receipt} title={t.summary} delay={180}>
           <dl className="space-y-2 text-sm">
             <div className="flex justify-between"><dt className="text-muted-foreground">{t.pages}</dt><dd>{pages}</dd></div>
-            <div className="flex justify-between"><dt className="text-muted-foreground">{t.perPage}</dt><dd>{per === undefined ? "—" : `₹${per.toFixed(2)}`}</dd></div>
-            <div className="flex justify-between"><dt className="text-muted-foreground">{t.copies}</dt><dd>× {copies}</dd></div>
+            <div className="flex justify-between"><dt className="text-muted-foreground">{t.copies}</dt><dd>Ã— {copies}</dd></div>
             <div className="flex justify-between gap-2"><dt className="text-muted-foreground">{t.printedSides}</dt><dd aria-live="polite">{totalSides}</dd></div>
-            {pricing && totalSides >= pricing.bulk_threshold && <div className="text-xs text-primary">{t.bulkApplied}</div>}
-            {binding && <div className="flex justify-between gap-2"><dt className="text-muted-foreground">{t.spiralPrice} (₹{binding.perSet.toFixed(2)} × {copies})</dt><dd>₹{binding.amount.toFixed(2)}</dd></div>}
-            <div className="flex justify-between border-t border-border pt-3"><dt className="text-muted-foreground">{t.subtotal}</dt><dd>{amounts ? `₹${amounts.subtotalAmount.toFixed(2)}` : "—"}</dd></div>
-            <div className="flex justify-between gap-2"><dt className="text-muted-foreground">{t.platformFee}</dt><dd aria-live="polite">{amounts ? `₹${amounts.platformFeeAmount.toFixed(2)}` : "—"}</dd></div>
-            <div className="flex justify-between border-t border-border pt-3 font-display text-2xl font-bold text-primary"><dt>{t.total}</dt><dd>{total === undefined ? "—" : `₹${total.toFixed(2)}`}</dd></div>
+            <div className="flex justify-between gap-2"><dt className="text-muted-foreground">Printed Pages (Pages × Copies)</dt><dd>{pages * copies}</dd></div>
+            {calculation?.breakdown.map((slab, index) => (
+              <div key={index} className="flex justify-between gap-2 text-xs">
+                <dt className="text-muted-foreground">
+                  Slab {index + 1} ({slab.min_pages}–{slab.max_pages ?? "Above"}): {slab.quantity} × {slab.rate.toFixed(2)}
+                </dt>
+                <dd>{slab.amount.toFixed(2)}</dd>
+              </div>
+            ))}            {binding && <div className="flex justify-between gap-2"><dt className="text-muted-foreground">{t.spiralPrice} (â‚¹{binding.perSet.toFixed(2)} Ã— {copies})</dt><dd>â‚¹{binding.amount.toFixed(2)}</dd></div>}
+            <div className="flex justify-between border-t border-border pt-3"><dt className="text-muted-foreground">{t.subtotal}</dt><dd>{amounts ? `â‚¹${amounts.subtotalAmount.toFixed(2)}` : "â€”"}</dd></div>
+            <div className="flex justify-between gap-2"><dt className="text-muted-foreground">{t.platformFee}</dt><dd aria-live="polite">{amounts ? `â‚¹${amounts.platformFeeAmount.toFixed(2)}` : "â€”"}</dd></div>
+            <div className="flex justify-between border-t border-border pt-3 font-display text-2xl font-bold text-primary"><dt>{t.total}</dt><dd>{total === undefined ? "â€”" : `â‚¹${total.toFixed(2)}`}</dd></div>
           </dl>
-          {!pricing && <p role="alert" className="mt-3 text-sm text-destructive">{t.unavailable}</p>}
+          {!pricingAvailable && <p role="alert" className="mt-3 text-sm text-destructive">{t.unavailable}</p>}
         </Card>
 
         <Card icon={CreditCard} title={t.payment} delay={240}>
@@ -299,9 +314,9 @@ function PrintDashboard() {
               <p className="flex items-center gap-2 font-display text-lg font-bold text-primary"><Check className="h-5 w-5" />{t.orderPlaced}</p>
               <p className="text-muted-foreground">Payment confirmed. Your order has been placed.</p>
               <div className="rounded-xl bg-muted px-3 py-2"><p className="text-xs text-muted-foreground">{t.orderId}</p><p className="font-display text-xl font-bold">{order.orderCode}</p></div>
-              <div className="flex justify-between"><span className="text-muted-foreground">{t.subtotal}</span><span>₹{order.subtotalAmount.toFixed(2)}</span></div>
-              {order.platformFeeRateBps > 0 && <div className="flex justify-between"><span className="text-muted-foreground">{t.platformFee}</span><span>₹{order.platformFeeAmount.toFixed(2)}</span></div>}
-              <div className="flex justify-between"><span className="text-muted-foreground">{t.total}</span><span className="font-semibold">₹{order.totalAmount.toFixed(2)}</span></div>
+              <div className="flex justify-between"><span className="text-muted-foreground">{t.subtotal}</span><span>â‚¹{order.subtotalAmount.toFixed(2)}</span></div>
+              {order.platformFeeRateBps > 0 && <div className="flex justify-between"><span className="text-muted-foreground">{t.platformFee}</span><span>â‚¹{order.platformFeeAmount.toFixed(2)}</span></div>}
+              <div className="flex justify-between"><span className="text-muted-foreground">{t.total}</span><span className="font-semibold">â‚¹{order.totalAmount.toFixed(2)}</span></div>
               <div className="flex items-center justify-between gap-2"><span className="text-muted-foreground">{t.paymentCol}</span><span className="rounded-full bg-accent px-2 py-1 text-xs font-semibold text-primary">{paymentVerified ? "Payment verified" : t.paymentPending}</span></div>
               <div className="flex items-center justify-between gap-2 rounded-xl bg-muted px-3 py-2">
                 <div className="min-w-0"><p className="text-xs text-muted-foreground">{t.trackingLink}</p><p className="truncate text-xs">{trackingUrl}</p></div>
@@ -313,7 +328,7 @@ function PrintDashboard() {
             <>
               <p className="text-sm text-muted-foreground">Pay securely using UPI or card. Payment is confirmed automatically.</p>
               <Button
-                disabled={submitting || pending > 0 || pages === 0 || files.length === 0 || !pricing || !!order || !name.trim()}
+                disabled={submitting || pending > 0 || pages === 0 || files.length === 0 || !pricingAvailable || !!order || !name.trim()}
                 onClick={() => void submit()}
                 className="btn-primary-pg mt-3 w-full"
               >

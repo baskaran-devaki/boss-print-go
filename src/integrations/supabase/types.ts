@@ -38,6 +38,86 @@ export type Database = {
         }
         Relationships: []
       }
+      print_pricing_categories: {
+        Row: {
+          active: boolean
+          color_mode: string
+          created_at: string
+          paper_size: string
+          print_sides: string
+          service: string
+          updated_at: string
+        }
+        Insert: {
+          active?: boolean
+          color_mode: string
+          created_at?: string
+          paper_size: string
+          print_sides: string
+          service?: string
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          color_mode?: string
+          created_at?: string
+          paper_size?: string
+          print_sides?: string
+          service?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      print_pricing_slabs: {
+        Row: {
+          available: boolean
+          color_mode: string
+          created_at: string
+          id: string
+          max_pages: number | null
+          min_pages: number
+          paper_size: string
+          print_sides: string
+          rate: number
+          service: string
+          updated_at: string
+        }
+        Insert: {
+          available?: boolean
+          color_mode: string
+          created_at?: string
+          id?: string
+          max_pages?: number | null
+          min_pages: number
+          paper_size: string
+          print_sides: string
+          rate: number
+          service?: string
+          updated_at?: string
+        }
+        Update: {
+          available?: boolean
+          color_mode?: string
+          created_at?: string
+          id?: string
+          max_pages?: number | null
+          min_pages?: number
+          paper_size?: string
+          print_sides?: string
+          rate?: number
+          service?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "print_pricing_slab_category_fk"
+            columns: ["service", "paper_size", "color_mode", "print_sides"]
+            isOneToOne: false
+            referencedRelation: "print_pricing_categories"
+            referencedColumns: ["service", "paper_size", "color_mode", "print_sides"]
+          },
+        ]
+      }
       customers: {
         Row: {
           category: string
@@ -254,6 +334,20 @@ export type Database = {
           price: number
         }[]
       }
+      customer_print_pricing_slabs: {
+        Args: never
+        Returns: {
+          available: boolean
+          color_mode: string
+          id: string
+          max_pages: number | null
+          min_pages: number
+          paper_size: string
+          print_sides: string
+          rate: number
+          service: string
+        }[]
+      }
       customer_pricing: {
         Args: never
         Returns: {
@@ -298,6 +392,31 @@ export type Database = {
           total_amount: number
           total_sides: number
         }[]
+      }
+      quote_print_progressive: {
+        Args: {
+          _color_mode: string
+          _copies: number
+          _pages: number
+          _paper_size: string
+          _print_sides: string
+          _service: string
+        }
+        Returns: {
+          slab_breakdown: Json
+          total_amount: number
+          total_sides: number
+        }[]
+      }
+      set_print_pricing_category_active: {
+        Args: {
+          _active: boolean
+          _color_mode: string
+          _paper_size: string
+          _print_sides: string
+          _service: string
+        }
+        Returns: boolean
       }
       track_order: {
         Args: { _token: string }

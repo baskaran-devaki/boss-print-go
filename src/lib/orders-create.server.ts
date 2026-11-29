@@ -28,8 +28,13 @@ export async function createPrintOrder(data: z.infer<typeof checkoutOrderSchema>
     if (data.filePaths.some(badPath) || (data.screenshotPath && badPath(data.screenshotPath))) {
       throw new Error("Invalid upload reference. Please try again.");
     }
-    const { data: rows, error: quoteError } = await publicClient().rpc("quote_print", {
-      _service: data.service, _paper_size: data.paperSize, _color_mode: data.colorMode, _pages: data.pages, _copies: data.copies,
+    const { data: rows, error: quoteError } = await publicClient().rpc("quote_print_progressive", {
+      _service: data.service,
+      _paper_size: data.paperSize,
+      _color_mode: data.colorMode,
+      _print_sides: data.printSides,
+      _pages: data.pages,
+      _copies: data.copies,
     });
     const quote = rows?.[0];
     if (quoteError || !quote) throw new Error("This print option is unavailable. Refresh pricing and try again.");
