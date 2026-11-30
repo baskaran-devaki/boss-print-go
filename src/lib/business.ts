@@ -1,7 +1,7 @@
 export const BUSINESS = {
-  name: "BOSS PrintGo",
+  name: "BOSSPrintGo",
   owner: "R. Baskaran",
   mobile: "9444918196",
-  email: "onlineoffice.me@gmail.com",
+  email: "bossprintgo@gmail.com",
   address: "https://www.google.com/maps?q=13.0408754,80.0788359&z=17&hl=en",
 } as const;
