@@ -315,6 +315,7 @@ function PrintDashboard() {
                 <div className="min-w-0"><p className="text-xs text-muted-foreground">{t.trackingLink}</p><p className="truncate text-xs">{trackingUrl}</p></div>
                 <Button variant="ghost" size="icon" className="btn-soft shrink-0" aria-label={t.copyLink} onClick={() => void copyText(trackingUrl, "link")}><Copy /></Button>
               </div>
+              <Button className="btn-primary-pg w-full" onClick={() => window.location.assign(trackingUrl)}>Track Order</Button>
               {copied === "link" && <p role="status" className="text-xs text-primary">{t.copied}</p>}
             </div>
           ) : (
