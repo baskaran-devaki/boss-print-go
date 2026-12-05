@@ -11,6 +11,7 @@ import {
   submitOrderSchema,
   trackOrderSchema,
   type OrderSummary,
+  type RefundStatus,
   type PaymentSettings,
   type TrackedOrder,
 } from "./orders";
@@ -64,6 +65,7 @@ export const trackOrder = createServerFn({ method: "POST" })
       orderCode: row.order_code,
       paymentStatus: row.payment_status,
       orderStatus: row.order_status,
+      refundStatus: ((row as unknown as { refund_status?: RefundStatus }).refund_status ?? "not_started"),
       totalAmount: Number(row.total_amount),
       totalSides: Number(row.total_sides),
       pages: row.pages,
@@ -97,6 +99,7 @@ export const getAdminOrders = createServerFn({ method: "GET" }).middleware([requ
     paymentProvider: (o as unknown as { payment_provider?: string }).payment_provider ?? "manual",
     paymentStatus: o["payment_status"],
     orderStatus: o["order_status"],
+    refundStatus: ((o as unknown as { refund_status?: RefundStatus }).refund_status ?? "not_started"),
     createdAt: o.created_at,
   }));
 });
@@ -117,6 +120,43 @@ export const updateOrder = createServerFn({ method: "POST" }).middleware([requir
     return { ok: true };
   });
 
+
+// Admin cancellation: only Received orders can be cancelled.
+export const cancelOrder = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => z.object({ id: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) => {
+    await requireAdmin(context);
+    const db = context.supabase as unknown as SupabaseClient;
+    const { data: updated, error } = await db.from("orders")
+      .update({ order_status: "cancelled", refund_status: "pending" })
+      .eq("id", data.id)
+      .eq("order_status", "received")
+      .select("id")
+      .single();
+
+    if (error || !updated) throw new Error("Only Received orders can be cancelled.");
+    return { ok: true };
+  });
+
+// Admin confirms only after manually returning the full refund.
+export const completeOrderRefund = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => z.object({ id: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) => {
+    await requireAdmin(context);
+    const db = context.supabase as unknown as SupabaseClient;
+    const { data: updated, error } = await db.from("orders")
+      .update({ refund_status: "completed", refund_completed_at: new Date().toISOString() })
+      .eq("id", data.id)
+      .eq("order_status", "cancelled")
+      .eq("refund_status", "pending")
+      .select("id")
+      .single();
+
+    if (error || !updated) throw new Error("Only cancelled orders with a pending refund can be marked completed.");
+    return { ok: true };
+  });
 // Short-lived signed URLs so only this admin, for the next few minutes, can open private files.
 export const getOrderFileUrls = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
   .inputValidator((input) => z.object({ paths: z.array(z.string().min(1).max(300)).min(1).max(500) }).parse(input))

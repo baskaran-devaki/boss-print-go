@@ -3,7 +3,8 @@ import { z } from "zod";
 export const PAYMENT_STATUSES = ["pending_verification", "verified", "rejected"] as const;
 export const ORDER_STATUSES = ["received", "printing", "ready", "picked_up"] as const;
 export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
-export type OrderStatus = (typeof ORDER_STATUSES)[number];
+export type OrderStatus = (typeof ORDER_STATUSES)[number] | "cancelled";
+export type RefundStatus = "not_started" | "pending" | "completed";
 
 const optionalDigits = z.preprocess(
   (value) => (typeof value === "string" ? (value.trim() === "" ? undefined : value.trim()) : value),
@@ -73,6 +74,7 @@ export type OrderSummary = {
   paymentProvider?: string;
   paymentStatus: PaymentStatus;
   orderStatus: OrderStatus;
+  refundStatus: RefundStatus;
   createdAt: string;
 };
 
@@ -82,6 +84,7 @@ export type TrackedOrder = {
   orderCode: string;
   paymentStatus: PaymentStatus;
   orderStatus: OrderStatus;
+  refundStatus: RefundStatus;
   totalAmount: number;
   totalSides: number;
   pages: number;

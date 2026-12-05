@@ -53,7 +53,7 @@ export const getCustomerOrders = createServerFn({ method: "GET" }).handler(async
   const customer = await findCustomer();
   if (!customer) return { history: [], active: [] };
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const columns = "order_code,tracking_token,payment_status,order_status,total_amount,total_sides,pages,copies,created_at" as const;
+  const columns = "order_code,tracking_token,payment_status,order_status,refund_status,total_amount,total_sides,pages,copies,created_at" as const;
   // One logical group keeps paid-gateway visibility AND pickup retention enforced together.
   const visibility = `and(or(payment_provider.neq.razorpay,and(payment_status.eq.verified,razorpay_payment_id.not.is.null)),or(picked_up_at.is.null,picked_up_at.gt.${pickupCutoff()}))`;
   const [history, active] = await Promise.all([

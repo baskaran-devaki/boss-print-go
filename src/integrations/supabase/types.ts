@@ -170,6 +170,8 @@ export type Database = {
           pages: number
           paper_size: string
           payment_status: Database["public"]["Enums"]["payment_status"]
+          refund_status: string
+          refund_completed_at: string | null
           print_sides: string
           screenshot_path: string | null
           service: string
@@ -195,6 +197,8 @@ export type Database = {
           pages: number
           paper_size: string
           payment_status?: Database["public"]["Enums"]["payment_status"]
+          refund_status?: string
+          refund_completed_at?: string | null
           print_sides?: string
           screenshot_path?: string | null
           service: string
@@ -220,6 +224,8 @@ export type Database = {
           pages?: number
           paper_size?: string
           payment_status?: Database["public"]["Enums"]["payment_status"]
+          refund_status?: string
+          refund_completed_at?: string | null
           print_sides?: string
           screenshot_path?: string | null
           service?: string
@@ -427,6 +433,7 @@ export type Database = {
           order_status: Database["public"]["Enums"]["order_status"]
           pages: number
           payment_status: Database["public"]["Enums"]["payment_status"]
+          refund_status: string
           total_amount: number
           total_sides: number
         }[]
@@ -434,7 +441,7 @@ export type Database = {
     }
     Enums: {
       app_role: "admin" | "user"
-      order_status: "received" | "printing" | "ready" | "picked_up"
+      order_status: "received" | "printing" | "ready" | "picked_up" | "cancelled"
       payment_status: "pending_verification" | "verified" | "rejected"
     }
     CompositeTypes: {
@@ -564,7 +571,7 @@ export const Constants = {
   public: {
     Enums: {
       app_role: ["admin", "user"],
-      order_status: ["received", "printing", "ready", "picked_up"],
+      order_status: ["received", "printing", "ready", "picked_up", "cancelled"],
       payment_status: ["pending_verification", "verified", "rejected"],
     },
   },

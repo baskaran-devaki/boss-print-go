@@ -70,7 +70,7 @@ function TrackPage() {
     );
   }
 
-  const step = Math.max(0, ORDER_STATUSES.indexOf(order.orderStatus));
+  const step = order.orderStatus === "cancelled" ? -1 : Math.max(0, ORDER_STATUSES.indexOf(order.orderStatus));
   return (
     <div className="hero-pg grid min-h-screen place-items-center px-4">
       <div className="card-pg animate-rise w-full max-w-sm space-y-4">
@@ -81,20 +81,28 @@ function TrackPage() {
           </span>
         </div>
         <h1 className="font-display text-2xl font-bold">{t.trackTitle}</h1>
+        {order.orderStatus === "cancelled" && (
+          <div className="rounded-xl border border-destructive/20 bg-destructive/5 p-3 space-y-1">
+            <p className="text-sm font-semibold text-destructive">{t.orderCancelled}</p>
+            <p className="text-sm text-muted-foreground">
+              {order.refundStatus === "completed" ? t.refundCompletedMessage : t.refundPending}
+            </p>
+          </div>
+        )}
         <dl className="space-y-2 text-sm">
           <div className="flex justify-between"><dt className="text-muted-foreground">{t.orderId}</dt><dd className="font-semibold">{order.orderCode}</dd></div>
           <div className="flex justify-between"><dt className="text-muted-foreground">{t.total}</dt><dd className="font-semibold">₹{order.totalAmount.toFixed(2)}</dd></div>
           <div className="flex justify-between"><dt className="text-muted-foreground">{t.pages} × {t.copies}</dt><dd>{order.pages} × {order.copies} = {order.totalSides}</dd></div>
           <div className="flex justify-between"><dt className="text-muted-foreground">{t.orderedOn}</dt><dd>{new Date(order.createdAt).toLocaleString()}</dd></div>
         </dl>
-        <ol className="space-y-3">
+        {order.orderStatus !== "cancelled" && <ol className="space-y-3">
           {t.status.map((s, i) => (
             <li key={s} className="flex items-center gap-3 text-sm">
               <span className={`grid h-7 w-7 place-items-center rounded-full text-xs font-bold ${i <= step ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>{i + 1}</span>
               <span className={i <= step ? "font-medium" : "text-muted-foreground"}>{s}</span>
             </li>
           ))}
-        </ol>
+        </ol>}
         <Link to="/" className="block text-center text-xs text-muted-foreground underline">{t.home}</Link>
       </div>
     </div>

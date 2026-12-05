@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Check, ChevronDown, ChevronUp, LoaderCircle, ShieldCheck, Printer, FileText, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { getAdminOrders, getOrderFileUrls, updateOrder } from "@/lib/orders.functions";
+import { getAdminOrders, getOrderFileUrls, updateOrder, cancelOrder, completeOrderRefund } from "@/lib/orders.functions";
 import { ORDER_STATUSES, type OrderSummary } from "@/lib/orders";
 import { useLang } from "@/lib/i18n";
 
@@ -14,6 +14,8 @@ export function AdminOrders() {
   const client = useQueryClient();
   const fetchOrders = useServerFn(getAdminOrders);
   const patchOrder = useServerFn(updateOrder);
+  const cancelOrderAction = useServerFn(cancelOrder);
+  const completeRefundAction = useServerFn(completeOrderRefund);
   const fetchUrls = useServerFn(getOrderFileUrls);
   const query = useQuery({ queryKey: ["admin-orders"], queryFn: () => fetchOrders() });
   const [expanded, setExpanded] = useState<string | null>(null);
@@ -26,6 +28,19 @@ export function AdminOrders() {
     setBusyId(id); setError("");
     try {
       await patchOrder({ data: { id, ...changes } });
+      await Promise.all([client.invalidateQueries({ queryKey: ["admin-orders"] }), client.invalidateQueries({ queryKey: ["admin-analytics"] })]);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not update the order");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function runOrderAction(id: string, action: "cancel" | "refund") {
+    setBusyId(id); setError("");
+    try {
+      if (action === "cancel") await cancelOrderAction({ data: { id } });
+      else await completeRefundAction({ data: { id } });
       await Promise.all([client.invalidateQueries({ queryKey: ["admin-orders"] }), client.invalidateQueries({ queryKey: ["admin-analytics"] })]);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not update the order");
@@ -70,7 +85,7 @@ export function AdminOrders() {
       <div className="space-y-4">
         {orders.map((o) => {
           const badge = paymentBadge(o.paymentStatus);
-          const next = ORDER_STATUSES[statusIndex(o.orderStatus) + 1];
+          const next = o.orderStatus === "cancelled" ? undefined : ORDER_STATUSES[statusIndex(o.orderStatus) + 1];
           const details = [
             [t.service, o.service.toUpperCase()],
             [t.size, o.paperSize],
@@ -90,7 +105,7 @@ export function AdminOrders() {
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <span className={`rounded-full px-3 py-1 text-xs font-semibold ${badge.cls}`}>{badge.label}</span>
-                  <span className="rounded-full bg-accent px-3 py-1 text-xs font-semibold text-primary">{t.status[statusIndex(o.orderStatus)]}</span>
+                  <span className="rounded-full bg-accent px-3 py-1 text-xs font-semibold text-primary">{o.orderStatus === "cancelled" ? t.orderCancelled : t.status[statusIndex(o.orderStatus)]}</span>
                 </div>
               </div>
               <div className="grid gap-5 p-4 xl:grid-cols-[minmax(0,0.8fr)_minmax(0,1.7fr)_minmax(0,1fr)] xl:gap-6">
@@ -126,7 +141,10 @@ export function AdminOrders() {
                     <Button variant="outline" size="sm" disabled={busyId === o.id} aria-label={`${t.verify} ${o.orderCode}`} onClick={() => void patch(o.id, { paymentStatus: "verified" })}><Check className="h-4 w-4" />{t.verify}</Button>
                     <Button variant="outline" size="sm" disabled={busyId === o.id} aria-label={`${t.reject} ${o.orderCode}`} onClick={() => void patch(o.id, { paymentStatus: "rejected" })}><X className="h-4 w-4" />{t.reject}</Button>
                   </div>}
+                  {o.orderStatus === "received" && <Button variant="destructive" size="sm" className="h-auto min-h-9 w-full whitespace-normal py-2" disabled={busyId === o.id} onClick={() => void runOrderAction(o.id, "cancel")}>{busyId === o.id ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <X className="h-4 w-4" />}{t.cancelOrder}</Button>}
                   {next && <Button size="sm" className="h-auto min-h-9 w-full whitespace-normal py-2" disabled={busyId === o.id} onClick={() => void patch(o.id, { orderStatus: next })}>{busyId === o.id && <LoaderCircle className="h-4 w-4 shrink-0 animate-spin motion-reduce:animate-none" />}{t.advance}: {t.status[statusIndex(next)]}</Button>}
+                  {o.orderStatus === "cancelled" && o.refundStatus === "pending" && <><p className="text-xs font-medium text-muted-foreground">{t.refundPending}</p><Button size="sm" className="h-auto min-h-9 w-full whitespace-normal py-2" disabled={busyId === o.id} onClick={() => void runOrderAction(o.id, "refund")}>{busyId === o.id ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}{t.refundCompleted}</Button></>}
+                  {o.orderStatus === "cancelled" && o.refundStatus === "completed" && <p className="text-sm font-semibold text-primary">{t.refundCompletedMessage}</p>}
                 </div>
               </div>
               {expanded === o.id && <div id={`files-${o.id}`} className="border-t border-border bg-muted/20 px-4 py-3">
