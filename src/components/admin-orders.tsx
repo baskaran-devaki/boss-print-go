@@ -17,7 +17,7 @@ export function AdminOrders() {
   const cancelOrderAction = useServerFn(cancelOrder);
   const completeRefundAction = useServerFn(completeOrderRefund);
   const fetchUrls = useServerFn(getOrderFileUrls);
-  const query = useQuery({ queryKey: ["admin-orders"], queryFn: () => fetchOrders() });
+  const query = useQuery({ queryKey: ["admin-orders"], queryFn: () => fetchOrders(), refetchInterval: 5000 });
   const [expanded, setExpanded] = useState<string | null>(null);
   const [fileLinks, setFileLinks] = useState<{ path: string; url: string }[]>([]);
   const [filesLoading, setFilesLoading] = useState(false);
