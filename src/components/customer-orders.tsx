@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
-import { PackageCheck, History, RefreshCw, ArrowUpRight, MapPin } from "lucide-react";
+import { PackageCheck, History, RefreshCw, ArrowUpRight, MapPin, Phone } from "lucide-react";
 import { useState } from "react";
 import { getCustomerOrders } from "@/lib/customers.functions";
 import { useLang } from "@/lib/i18n";
@@ -29,6 +29,19 @@ export function CustomerOrders({ mode }: { mode: "history" | "status" }) {
     Shop Location
     <ArrowUpRight className="h-4 w-4" />
   </a>
-</div></article>)}</div>}
+</div>
+{mode === "status" && o.order_status === "received" && (
+  <a href="tel:9444918196" className="mt-3 flex w-full items-center justify-center gap-2 rounded-md bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700">
+    <Phone className="h-4 w-4" />
+    {"Call \u2013 Order Cancel"}
+  </a>
+)}
+{mode === "status" && (o.order_status === "printing" || o.order_status === "ready") && (
+  <a href="tel:9444918196" className="mt-3 flex w-full items-center justify-center gap-2 rounded-md bg-green-600 px-4 py-2 text-sm font-semibold text-white hover:bg-green-700">
+    <Phone className="h-4 w-4" />
+    {"Call \u2013 Order Pickup"}
+  </a>
+)}
+</article>)}</div>}
   </main>;
 }
