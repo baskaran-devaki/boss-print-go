@@ -96,6 +96,7 @@ function PrintDashboard() {
   const [copied, setCopied] = useState<"upi" | "gpay" | "link" | null>(null);
   const pages = files.reduce((sum, file) => sum + file.pages, 0);
   const totalSides = printedSides(pages, copies);
+  const totalPrintedPapers = (sides === "double" ? Math.ceil(pages / 2) : pages) * copies;
   const categorySlabs = slabsQuery.data.filter((row) => row.service === service && row.paper_size === size && row.color_mode === color && row.print_sides === sides);
   const calculation = pages > 0 ? (() => {
     try {
@@ -292,7 +293,7 @@ function PrintDashboard() {
             <div className="flex justify-between"><dt className="text-muted-foreground">{t.pages}</dt><dd>{pages}</dd></div>
             <div className="flex justify-between"><dt className="text-muted-foreground">{t.copies}</dt><dd>× {copies}</dd></div>
             <div className="flex justify-between gap-2"><dt className="text-muted-foreground">{t.printedSides}</dt><dd aria-live="polite">{totalSides}</dd></div>
-            <div className="flex justify-between gap-2"><dt className="text-muted-foreground">Printed Pages (Pages × Copies)</dt><dd>{pages * copies}</dd></div>
+            <div className="flex justify-between gap-2"><dt className="text-muted-foreground">Total Printed Papers</dt><dd>{totalPrintedPapers}</dd></div>
             {binding && <div className="flex justify-between gap-2"><dt className="text-muted-foreground">{t.spiralPrice} (₹{binding.perSet.toFixed(2)} × {copies})</dt><dd>₹{binding.amount.toFixed(2)}</dd></div>}
             <div className="flex justify-between border-t border-border pt-3"><dt className="text-muted-foreground">{t.subtotal}</dt><dd>{amounts ? `₹${amounts.subtotalAmount.toFixed(2)}` : "-"}</dd></div>
             <div className="flex justify-between gap-2"><dt className="text-muted-foreground">{t.platformFee}</dt><dd aria-live="polite">{amounts ? `₹${amounts.platformFeeAmount.toFixed(2)}` : "-"}</dd></div>
